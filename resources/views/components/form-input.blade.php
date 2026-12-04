@@ -3,7 +3,7 @@
 <div class="form-group">
     <label for="{{ $name }}">{{ $label }}</label>
     <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}"
-        value="{{ old($name, $value) }}" {{ $attributes }}>
+        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif {{ $attributes }}>
 
     @error($name)
         <p class="error" role="alert">{{ $message }}</p>
