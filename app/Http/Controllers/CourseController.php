@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,14 +15,33 @@ class CourseController extends Controller
 {
     public function index(Request $request): View
     {
-        $user = $request->user();
-        $courses = $user->role === 'admin'
-            ? Course::orderByDesc('id')->get()
-            : $user->courses()->orderByDesc('id')->get();
-
         return view('course.list', [
-            'courses' => $courses,
+            'courses' => $this->visibleCourses($request->user())->orderByDesc('id')->get(),
         ]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['search' => 'nullable|string|max:255']);
+        $search = trim($validated['search'] ?? '');
+        $query = $this->visibleCourses($request->user());
+
+        if ($search !== '') {
+            $query->whereLike('name', '%'.$search.'%');
+        }
+
+        return response()->json([
+            'courses' => $query->orderByDesc('id')->get([
+                'id', 'name', 'duration', 'fee', 'difficulty', 'is_active',
+            ]),
+        ]);
+    }
+
+    private function visibleCourses(User $user): Builder
+    {
+        $query = Course::query();
+
+        return $user->role === 'admin' ? $query : $query->where('user_id', $user->id);
     }
 
     public function create(): View
